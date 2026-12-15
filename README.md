@@ -136,8 +136,10 @@ _No submissions scored yet._
 * **Scoring** is [`.github/workflows/score.yml`](.github/workflows/score.yml), which runs `scoring/score_pr.py` on every PR.
   It uses `pull_request_target`, so it always runs the trusted copy on `main` and never runs code from a PR.
 * **Secret:** the workflow needs the repo secret `SCORING_PRIVATE_KEY` (Settings → Secrets and variables → Actions).
-  It's the private half of `submit/public_key.pem`. Never commit it. If it ever leaks, make a new key pair,
-  replace `submit/public_key.pem`, re-encrypt the hidden runs, and ask everyone to resubmit.
+  It's the private half of `submit/public_key.pem`. Make the pair with `make_keys` (MATLAB, from `scoring/`) or
+  `python scoring/make_keys.py`, paste the private key into the secret, commit the public key, then delete the
+  private key file. Never commit it. If it ever leaks, make a new pair, re-encrypt the hidden runs, and ask
+  everyone to resubmit.
 * **Hidden test runs** go in `scoring/hidden/` as encrypted files only:
   `python scoring/encrypt_file.py hidden_run.csv scoring/hidden/hidden_run.csv.enc`
   (or `fb27_encrypt` in MATLAB). Never commit the plain CSV. Delete the placeholder file when adding the real one.
