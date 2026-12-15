@@ -1,0 +1,56 @@
+# Competition settings. The scoring workflow reads this file from the main branch,
+# so only maintainers can change it.
+
+timezone: America/New_York      # used for deadlines and the daily submission limit
+max_parameters: 10000           # every floating-point weight/constant in the ONNX file counts
+max_window: 500                 # longest history (in samples) a model may ask for
+max_file_mb: 5                  # largest model.onnx accepted
+submissions_per_day: 1          # scored submissions per person, per model, per calendar day
+min_speed_mps: 3.0              # samples with ground-truth Vx below this are not scored
+
+# Column names in the data files
+time_column: Time               # s
+truth_column: Beta              # body slip angle, deg (CarSim ground truth, never a model input)
+speed_column: Vx                # longitudinal speed, m/s (CarSim ground truth, only used for the mask)
+
+models:
+  1:
+    points: 15
+    deadline: "2026-12-30T23:59:59-05:00"
+    channels:                    # the only inputs Model 1 may use
+      - Lat Accel                # G
+      - Steering Pos 1           # mm of rack travel
+      - Yaw Accel                # deg/s (this is yaw RATE despite the name)
+      - FL Wheel Speed           # rpm
+      - FR Wheel Speed           # rpm
+  2:
+    points: 35
+    deadline: "2027-01-10T23:59:59-05:00"
+    channels:                    # Model 2 may use any subset of these car sensors
+      - Long Accel               # G
+      - Lat Accel                # G
+      - Vert Accel               # G
+      - Yaw Accel                # deg/s (yaw rate)
+      - Pitch Accel              # deg/s (pitch rate)
+      - Roll Accel               # deg/s (roll rate)
+      - GPS Speed                # kph
+      - FL Wheel Speed           # rpm
+      - FR Wheel Speed           # rpm
+      - RL Wheel Speed           # rpm
+      - RR Wheel Speed           # rpm
+      - L Motor Speed            # rpm
+      - R Motor Speed            # rpm
+      - L Motor Torque Req       # Nm
+      - R Motor Torque Req       # Nm
+      - Steering Pos 1           # mm
+      - Steering Pos 2           # mm
+      - Throttle Pos 1           # -
+      - Throttle Pos 2           # -
+      - Brake Pos 1              # -
+      - Brake Pos 2              # -
+      - Front Brake Pres         # bar
+      - Rear Brake Pres          # bar
+      - FL Shock Def             # mm
+      - FR Shock Def             # mm
+      - RL Shock Def             # mm
+      - RR Shock Def             # mm

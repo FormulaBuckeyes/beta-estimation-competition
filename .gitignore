@@ -1,0 +1,7 @@
+# never commit plain hidden data or private keys
+*.pem
+!submit/public_key.pem
+hidden*.csv
+*.onnx
+__pycache__/
+.venv/

@@ -1,0 +1,60 @@
+name: Score submission
+
+# pull_request_target runs THIS file from main (never the PR's copy) and has the
+# scoring secret. It must never check out or run code from the pull request:
+# score_pr.py only downloads the encrypted .sub file through the API.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "rescore = re-score every submission on main (after replacing hidden data); leaderboard = rebuild README only"
+        required: true
+        default: leaderboard
+        type: choice
+        options: [leaderboard, rescore]
+
+permissions:
+  contents: write        # save scored file + results + README to main
+  pull-requests: write   # comment on and close the PR
+
+concurrency:
+  group: scoring         # one scoring run at a time, so results.json never races
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main      # trusted code only
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scoring/requirements.txt
+      - run: pip install -r scoring/requirements.txt
+      - name: Score pull request
+        if: github.event_name == 'pull_request_target'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCORING_PRIVATE_KEY: ${{ secrets.SCORING_PRIVATE_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scoring/score_pr.py pr "$PR_NUMBER"
+      - name: Re-score everything
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rescore'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCORING_PRIVATE_KEY: ${{ secrets.SCORING_PRIVATE_KEY }}
+        run: python scoring/score_pr.py rescore
+      - name: Rebuild leaderboard
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'leaderboard'
+        run: |
+          python scoring/leaderboard.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || (git commit -m "Rebuild leaderboard" && git push origin HEAD:main)
