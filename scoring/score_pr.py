@@ -80,7 +80,10 @@ def private_key():
     key = os.environ.get("SCORING_PRIVATE_KEY", "").strip()
     if not key:
         raise KeySetupError("the SCORING_PRIVATE_KEY secret is not set")
-    key = key.replace("\r\n", "\n").encode()
+    key = key.replace("\r\n", "\n")
+    if "-----BEGIN" not in key:  # pasted without the BEGIN/END lines: add them back
+        key = "-----BEGIN PRIVATE KEY-----\n" + key + "\n-----END PRIVATE KEY-----\n"
+    key = key.encode()
     try:
         priv = serialization.load_pem_private_key(key, password=None)
     except Exception as exc:
