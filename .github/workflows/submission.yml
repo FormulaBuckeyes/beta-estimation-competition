@@ -14,4 +14,7 @@ jobs:
   received:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Submission for PR #${{ github.event.pull_request.number }} received; scoring starts next."
+      - env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "Submission for pull request number $PR_NUMBER received. Scoring starts next."
