@@ -54,7 +54,7 @@ Your **latest** scored submission for each model is the one that counts.
 1. **At most 10,000 parameters.** Every floating-point number stored in the model counts, including normalization constants.
 2. **Only car sensors as inputs.** The scorer only passes the channels allowed for that model. CarSim ground-truth states (β, Vx, Vy...) are never available to your model.
 3. **No look-ahead.** For the prediction at time *t*, the scorer passes only samples up to *t*. You choose how much history you want (`window`, up to 500 samples).
-4. **One scored submission per model per day** (Eastern time). Submissions that fail the checks don't count.
+4. **Up to 20 scored submissions per model per day** (Eastern time). Submissions that fail the checks don't count.
 5. **ONNX format.** It's what lets us score fairly, keep your model private, and bring it back into Simulink. MATLAB exports it with `exportONNXNetwork`.
 6. Be a good teammate: don't try to break or game the scorer. Report bugs to the organizers instead.
 
@@ -182,7 +182,7 @@ Within a few minutes the bot comments on your pull request with your RMSE and ra
 leaderboard at the top of this page, and **closes** the PR. Closed means scored. If something is wrong (too many
 parameters, wrong window, an input that isn't allowed), the comment says what; fix it and repeat steps 3 and 4.
 
-* **One scored submission per model per day** (Eastern time). Rejected submissions don't count.
+* **Up to 20 scored submissions per model per day** (Eastern time). Rejected submissions don't count.
 * Your **latest** scored submission is the one on the leaderboard, even if an earlier one was better.
 
 ## Data

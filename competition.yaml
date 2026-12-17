@@ -5,7 +5,7 @@ timezone: America/New_York      # used for deadlines and the daily submission li
 max_parameters: 10000           # every floating-point weight/constant in the ONNX file counts
 max_window: 500                 # longest history (in samples) a model may ask for
 max_file_mb: 5                  # largest model.onnx accepted
-submissions_per_day: 1          # scored submissions per person, per model, per calendar day
+submissions_per_day: 20         # scored submissions per person, per model, per calendar day
 min_speed: 10.8                 # samples with ground-truth Vx below this (km/h, = 3 m/s) are not scored
 
 # Column names in the data files (CarSim export names)
