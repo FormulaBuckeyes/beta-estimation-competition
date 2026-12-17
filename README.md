@@ -1,62 +1,104 @@
 # FB27 Beta Estimation Competition
 
-Train a small neural network that estimates **vehicle body slip angle (β)** from the car's own sensors.
-The best models will be candidates to run on the FB27 VCU, and the results feed into our 2027 business
-presentation.
+**Winter Break 2026 Neural Network Competition.** Over winter break, each competitor trains a small neural network
+that estimates the car's **body slip angle (β)** using only the sensors we have on the car. The best models will help
+us decide how FB27 measures slip, and everyone comes out of break knowing how to build and train a neural network.
+No prior machine learning experience is needed, and a normal laptop is enough.
 
+**Prize:** the winner gets a Caniac Combo.
 
 ## Leaderboard
 
 Updated automatically every time a submission is scored.
 
 <!-- LEADERBOARD:START -->
-### Overall (out of 50 points)
+### Overall model points (out of 50; the presentation is scored separately)
 
-| Rank | Competitor | Model 1 | Model 2 | Total |
-|---:|---|---:|---:|---:|
-| 1 | @remus4444 | 15.00 | – | **15.00** |
+_No submissions scored yet._
 
 ### Model 1 (15 points, closes 2026-12-30)
 
 | Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |
 |---:|---|---:|---:|---:|---:|---|
-| 1 | @remus4444 | 12.711 | 15.00 | 2,821 | 10 | 2026-12-17 01:23 |
+| – | *Starter baseline* (bar to beat) | 12.711 | – | 2,821 | 10 | – |
 
 ### Model 2 (35 points, closes 2027-01-10)
 
 _No submissions scored yet._
 <!-- LEADERBOARD:END -->
 
-## Dates and points
+## Key dates
 
-| | Inputs allowed | Deadline (11:59 PM Eastern) | Points |
-|---|---|---|---:|
-| **Model 1** | `Ay` (lat accel), `Steer_SW` (steering wheel angle), `AVz` (yaw rate), `AVy_L1`, `AVy_R1` (front wheel speeds) | **Dec 30, 2026** | 15 |
-| **Model 2** | Any car sensor in the [Model 2 list](competition.yaml) | **Jan 10, 2027** | 35 |
+| When | What |
+|---|---|
+| Now | Data released: start training |
+| **Dec 30, 2026, 11:59 PM Eastern** | **Model 1 due.** Required to progress to Model 2 |
+| Dec 31, 2026 | Model 1 results final and public |
+| **Jan 10, 2027, 11:59 PM Eastern** | **Model 2 and presentation/documentation due** |
+| After Jan 10 | Presentations to the group; Model 2 results and the winner announced at the end |
 
-Model 1 results are final on Dec 31. The leaderboard below updates automatically whenever a submission is scored.
+## The two models
+
+| | Inputs allowed | Points |
+|---|---|---:|
+| **Model 1** (MATLAB) | `Ay` (lateral accel), `Steer_SW` (steering angle), `AVz` (yaw rate), `AVy_L1`, `AVy_R1` (front-left and front-right wheel speeds) | 15 |
+| **Model 2** (open) | Any car sensor in the [Model 2 list](competition.yaml). Any software, as long as you export ONNX and it can be used in Simulink | 35 |
+| **Presentation and documentation** | Judged by the group after Jan 10 | 50 |
+
+## What is body slip angle?
+
+Body slip angle β is the angle between the direction the car is **pointing** and the direction it is actually
+**moving**, measured at the center of gravity. If the velocity at the CG has a forward component $v_x$ and a
+sideways component $v_y$, both in the car's own frame:
+
+$$\beta = \arctan\left(\frac{v_y}{v_x}\right)$$
+
+Driving straight, β is zero. In a corner the car always slides a little sideways as it turns, so β is a few degrees.
+When the rear lets go and the car starts to oversteer, β grows quickly. Think of β as the "drift angle".
+
+**Why we want it**
+* **Stability and control.** β is one of the clearest signs that the car is reaching the limit or starting to spin.
+  Knowing β in real time lets the VCU make better torque-vectoring decisions on our EV powertrain.
+* **Vehicle dynamics.** β together with yaw rate shows how the car is balanced, lets us compare the real car with our
+  simulation models, and helps tune setup with data.
+* **Driver feedback.** Logged β shows how well the driver keeps the car at the limit.
+
+No cheap sensor measures β directly. Optical ground-speed sensors that do cost tens of thousands of dollars,
+integrating an IMU drifts within seconds, and our single-antenna GPS gives speed but not heading. A neural network can
+act as a **virtual sensor**, learning β from signals we already log. If it works, we get β on the M150 VCU for
+basically zero dollars.
 
 ## Scoring
 
-Every model is run on a **hidden test run**: a lap of a track the models have never seen, which is not in the training or validation data.
+Every model is run on a **hidden test run**: a lap of a track the models have never seen, which is not in the
+training or validation data. A model that memorizes the training data will do poorly. The error is the root mean
+square error of β over the run, in degrees:
 
-```
-RMSE   = sqrt( mean( (β_predicted − β_true)² ) )      in degrees, over every sample where Vx ≥ 10.8 km/h (3 m/s)
-Points = P × (best RMSE / your RMSE)                  P = 15 for Model 1, 35 for Model 2
-```
+$$\mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_{k=1}^{N}\left(\beta_{\mathrm{pred},k} - \beta_{\mathrm{true},k}\right)^2}$$
 
-The error is wrapped to ±180°, so 179° vs −179° counts as 2°, not 358°.
-The best model gets the full points. A model with twice the best error gets half.
-Your **latest** scored submission for each model is the one that counts.
+over every sample where $V_x \ge$ 10.8 km/h (3 m/s). Your points for each model are then
 
-## Rules (checked automatically)
+$$\mathrm{Score} = \mathrm{Points\ available} \times \frac{\mathrm{RMSE}_{\mathrm{lowest}}}{\mathrm{RMSE}_{\mathrm{yours}}}$$
+
+The best model gets full points, and everyone else gets a share in proportion to how close they came. For example,
+on Model 2, if the best RMSE is 0.5° and yours is 1.0°, you get 35 × 0.5 / 1.0 = 17.5 points.
+
+* The error is wrapped to ±180°, so 179° vs −179° counts as 2°, not 358°.
+* Your **latest** scored submission for each model is the one that counts.
+* The *Starter baseline* on the leaderboard is the example model from `starter/`. It is shown as a bar to beat and
+  does not count when finding the lowest RMSE.
+
+## Rules
 
 1. **At most 10,000 parameters.** Every floating-point number stored in the model counts, including normalization constants.
 2. **Only car sensors as inputs.** The scorer only passes the channels allowed for that model. CarSim ground-truth states (β, Vx, Vy...) are never available to your model.
 3. **No look-ahead.** For the prediction at time *t*, the scorer passes only samples up to *t*. You choose how much history you want (`window`, up to 500 samples).
 4. **Up to 20 scored submissions per model per day** (Eastern time). Submissions that fail the checks don't count.
 5. **ONNX format.** It's what lets us score fairly, keep your model private, and bring it back into Simulink. MATLAB exports it with `exportONNXNetwork`.
-6. Be a good teammate: don't try to break or game the scorer. Report bugs to the organizers instead.
+6. **Simulink compatible.** The final network must be usable inside Simulink, because it would run on the M150 VCU as
+   part of our normal control model (`importNetworkFromONNX`, then `exportNetworkToSimulink`).
+7. **Document as you go.** Keep notes on what you tried; they're the basis of your presentation.
+8. Be a good teammate: don't try to break or game the scorer. Report bugs to the organizers instead.
 
 ## How to take part
 
@@ -184,6 +226,13 @@ parameters, wrong window, an input that isn't allowed), the comment says what; f
 
 * **Up to 20 scored submissions per model per day** (Eastern time). Rejected submissions don't count.
 * Your **latest** scored submission is the one on the leaderboard, even if an earlier one was better.
+
+## Resources
+
+* [MATLAB Deep Learning Onramp](https://matlabacademy.mathworks.com/details/deep-learning-onramp/deeplearning) (free intro course, about 2 hours)
+* [Exporting a MATLAB network to Simulink (`exportNetworkToSimulink`)](https://www.mathworks.com/help/deeplearning/ref/dlnetwork.exportnetworktosimulink.html)
+* `starter/train_model1_example.m`: a fully commented example that explains each step
+* `tools/evaluate_model.m`: shows where your model is weak
 
 ## Data
 

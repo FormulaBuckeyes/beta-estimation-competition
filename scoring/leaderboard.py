@@ -28,6 +28,8 @@ def standings(results, comp):
     """{model: [row, ...] sorted best first}, {user: total points}"""
     latest = {}
     for r in results:  # results are appended in time order
+        if r.get("reference"):
+            continue  # reference rows (e.g. the starter baseline) are shown but never ranked
         latest[(r["user"], r["model"])] = r
     tables, totals, names = {}, {}, {}
     for model, mcfg in sorted(comp["models"].items()):
@@ -51,9 +53,13 @@ def who(user, names):
 
 def render(results, comp):
     tables, totals, names = standings(results, comp)
+    refs = {}
+    for r in results:
+        if r.get("reference"):
+            refs.setdefault(r["model"], []).append(r)
     max_pts = sum(m["points"] for m in comp["models"].values())
     out = []
-    out.append(f"### Overall (out of {max_pts} points)\n")
+    out.append(f"### Overall model points (out of {max_pts}; the presentation is scored separately)\n")
     if totals:
         out.append("| Rank | Competitor | " + " | ".join(f"Model {m}" for m in sorted(tables)) + " | Total |")
         out.append("|---:|---|" + "---:|" * len(tables) + "---:|")
@@ -66,11 +72,13 @@ def render(results, comp):
     for model, rows in sorted(tables.items()):
         mcfg = comp["models"][model]
         out.append(f"\n### Model {model} ({mcfg['points']} points, closes {mcfg['deadline'][:10]})\n")
-        if not rows:
+        if not rows and not refs.get(model):
             out.append("_No submissions scored yet._")
             continue
         out.append("| Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |")
         out.append("|---:|---|---:|---:|---:|---:|---|")
+        for r in refs.get(model, []):
+            out.append(f"| – | *{r['name']}* (bar to beat) | {r['rmse']:.3f} | – | {r['params']:,} | {r['window']} | – |")
         for i, r in enumerate(rows, 1):
             out.append(f"| {i} | {who(r['user'], names)} | {r['rmse']:.3f} | {r['points']:.2f} | "
                        f"{r['params']:,} | {r['window']} | {r['time'][:16].replace('T', ' ')} |")

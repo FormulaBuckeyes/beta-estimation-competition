@@ -226,7 +226,8 @@ def score_pr(number):
             report.append(f"**Model {model}:** ❌ the deadline ({mcfg['deadline']}) has passed.")
             ok = False
             continue
-        today = [r for r in results if r["user"].lower() == user.lower() and r["model"] == model
+        today = [r for r in results if not r.get("reference")
+                 and r["user"].lower() == user.lower() and r["model"] == model
                  and dt.datetime.fromisoformat(r["time"]).astimezone(tz).date() == now.date()]
         if len(today) >= comp["submissions_per_day"]:
             report.append(f"**Model {model}:** ⏳ you already have {len(today)} scored submission(s) today "
