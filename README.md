@@ -189,11 +189,15 @@ Only standard ONNX operators are allowed, and the file must be under 5 MB.
 <!-- LEADERBOARD:START -->
 ### Overall (out of 50 points)
 
-_No submissions scored yet._
+| Rank | Competitor | Model 1 | Model 2 | Total |
+|---:|---|---:|---:|---:|
+| 1 | @remus4444 | 15.00 | – | **15.00** |
 
 ### Model 1 (15 points, closes 2026-12-30)
 
-_No submissions scored yet._
+| Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | @remus4444 | 12.711 | 15.00 | 2,821 | 10 | 2026-12-17 01:23 |
 
 ### Model 2 (35 points, closes 2027-01-10)
 
