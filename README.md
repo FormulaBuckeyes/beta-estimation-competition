@@ -163,10 +163,11 @@ _No submissions scored yet._
   `python scoring/make_keys.py`, paste the private key into the secret, commit the public key, then delete the
   private key file. Never commit it. If it ever leaks, make a new pair, re-encrypt the hidden runs, and ask
   everyone to resubmit.
-* **Hidden test runs** go in `scoring/hidden/` as encrypted files only:
-  `python scoring/encrypt_file.py hidden_run.csv scoring/hidden/hidden_run.csv.enc`
-  (or `fb27_encrypt` in MATLAB). Never commit the plain CSV. Delete the placeholder file when adding the real one.
-  If you have several runs, all of them are scored together.
+* **Hidden test runs** go in `scoring/hidden/model1/` and `scoring/hidden/model2/` as encrypted files only:
+  `fb27_encrypt("run.csv", "../scoring/hidden/model1/run.csv.enc")` in MATLAB (from `submit/`), or
+  `python scoring/encrypt_file.py run.csv scoring/hidden/model1/run.csv.enc`. Never commit the plain CSV
+  (`.gitattributes` would put it in LFS, publicly downloadable). If a model's folder has several runs, they are
+  scored together. A model with an empty folder falls back to any `.enc` directly in `scoring/hidden/`.
 * **After changing the hidden data,** go to Actions → *Score submission* → *Run workflow* → `rescore`.
 * The workflow needs read/write permission for `GITHUB_TOKEN`
   (Settings → Actions → General → Workflow permissions), or the explicit permissions in the workflow must be allowed by the org.
