@@ -44,6 +44,11 @@ Click **Fork** (top right) to make your own copy, then clone it. The data files 
 from the `data/` folder on GitHub. **Downloading the repo as a ZIP does not include the data**, only small
 pointer files.
 
+**Please download the data only once.** Our org has a small monthly Git LFS download allowance (about 600 MB per
+full download). Keep your clone and use **Sync fork** + `git pull` to get updates instead of re-cloning. To
+make a fresh clone without re-downloading the data, use `GIT_LFS_SKIP_SMUDGE=1 git clone ...` and copy your
+existing `data/` folder in.
+
 ### 2. Train a model
 * **MATLAB:** open `starter/train_model1_example.m` and run it from the `starter/` folder. It trains a baseline,
   exports `model1.onnx` and calls `submit`. You need R2023b+ with Deep Learning Toolbox and the
