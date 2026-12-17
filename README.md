@@ -90,6 +90,7 @@ cd ~/Documents                       # or wherever you keep projects
 git clone https://github.com/YOUR_USERNAME/beta-estimation-competition.git
 cd beta-estimation-competition
 git remote add upstream https://github.com/FormulaBuckeyes/beta-estimation-competition.git
+git config --global pull.rebase false     # lets "git pull" merge updates into your copy
 git lfs pull
 ls -lh data/
 ```
@@ -112,10 +113,9 @@ as long as you export it to ONNX yourself, but you're on your own there.)
 
 ### 3. Train a model and make your submission file
 
-**3.1 Get the latest version of the team repo first** (run in the repo folder):
+**3.1 Get the latest version first** (in the repo folder):
 ```bash
-git pull upstream main
-git push origin main          # keeps your fork on GitHub in sync too
+git pull --no-edit upstream main
 ```
 
 1. Open `starter/train_model1_example.m` in MATLAB.
@@ -175,7 +175,7 @@ Then open this link in a browser (with your username filled in) and click **Crea
 https://github.com/FormulaBuckeyes/beta-estimation-competition/compare/main...YOUR_USERNAME:beta-estimation-competition:main
 ```
 The pull request must contain **only** your `.sub` file(s). If GitHub shows other changed files, your fork is
-behind: run step 3.1, then push again.
+behind: run step 3.1, then `git push origin main` again.
 
 ### 5. Get your score
 Within a few minutes the bot comments on your pull request with your RMSE and rank, saves your file, updates the
