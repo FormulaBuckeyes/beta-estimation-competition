@@ -12,3 +12,4 @@ scoring/hidden/**/*.mat
 # plain scoring runs: keep these outside the repo
 scoringrun_*
 *scoring*.csv
+reports/

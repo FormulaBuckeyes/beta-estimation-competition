@@ -161,6 +161,21 @@ match, the bot rejects the submission and says why.
 Yes. The `.sub` file is **encrypted**: only the scoring bot can open it, so nobody can see or copy your model even
 though the repo is public. Never commit your `.onnx` file (`.gitignore` already blocks it).
 
+#### Find out where your model is weak (optional, recommended)
+Before you submit, run your model on the validation runs and get a report with plots:
+```bash
+pip install --user matplotlib -r scoring/requirements.txt      # once
+python tools/evaluate_model.py --onnx starter/model1.onnx --model 1 --window 10
+```
+(From MATLAB: `!python3 tools/evaluate_model.py --onnx starter/model1.onnx --model 1 --window 10` with the
+repo folder as the current folder.) Use the same `--window`, `--layout` and `--channels` you'll give `submit`.
+It scores the model exactly like the bot does and writes `reports/model1/report.html`. Open that in a web
+browser. It shows:
+* RMSE, bias and worst error for **each validation run**, and which runs dominate your total error
+* RMSE broken down by **lateral g, speed, steering rate and true |β|**, so you can see if you fail near the grip
+  limit, in fast transients, or at large slip angles
+* predicted vs true β **over time** for every run, with the error underneath
+
 ### 4. Send it in
 In the repo folder:
 ```bash
