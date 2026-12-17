@@ -5,6 +5,28 @@ The best models will be candidates to run on the FB27 VCU, and the results feed 
 presentation.
 
 
+## Leaderboard
+
+Updated automatically every time a submission is scored.
+
+<!-- LEADERBOARD:START -->
+### Overall (out of 50 points)
+
+| Rank | Competitor | Model 1 | Model 2 | Total |
+|---:|---|---:|---:|---:|
+| 1 | @remus4444 | 15.00 | – | **15.00** |
+
+### Model 1 (15 points, closes 2026-12-30)
+
+| Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | @remus4444 | 12.711 | 15.00 | 2,821 | 10 | 2026-12-17 01:23 |
+
+### Model 2 (35 points, closes 2027-01-10)
+
+_No submissions scored yet._
+<!-- LEADERBOARD:END -->
+
 ## Dates and points
 
 | | Inputs allowed | Deadline (11:59 PM Eastern) | Points |
@@ -38,94 +60,126 @@ Your **latest** scored submission for each model is the one that counts.
 
 ## How to take part
 
-You'll do steps 1 and 2 once. Repeat steps 3 to 5 every time you submit.
+Do steps 1 and 2 once. Repeat steps 3 to 5 every time you submit. All commands are for a terminal
+(Linux/macOS, or Git Bash on Windows). Replace `YOUR_USERNAME` with your GitHub username everywhere.
 
 ### 1. One-time setup
-1. Make a GitHub account if you don't have one, and install [GitHub Desktop](https://desktop.github.com)
-   (it includes Git LFS, which the data files need).
-2. On this page, click **Fork** (top right) → **Create fork**. This makes your own copy of the repo,
-   `github.com/<your-username>/beta-estimation-competition`.
-3. In GitHub Desktop: **File → Clone repository**, pick your fork, choose a folder (e.g. `C:\GITHUB\`), and click
-   **Clone**. This downloads about 600 MB of data, so it takes a few minutes.
-4. Check that it worked: `data\trainingdata_randominputs.csv` should be about **470 MB**. If it's under 1 KB, the
-   data didn't download; in GitHub Desktop choose **Repository → Open in Command Prompt** and run `git lfs pull`.
+
+**1.1 Fork.** Sign in to GitHub, open this repo's page, and click **Fork → Create fork**. You now have your own
+copy at `https://github.com/YOUR_USERNAME/beta-estimation-competition`. You push to your fork; the team repo is
+called `upstream` below.
+
+**1.2 Install Git LFS** (the data files are stored with it). Check if you have it:
+```bash
+git lfs version
+```
+If that says `'lfs' is not a git command`, install it without admin rights:
+```bash
+cd ~
+wget https://github.com/git-lfs/git-lfs/releases/download/v3.6.1/git-lfs-linux-amd64-v3.6.1.tar.gz
+tar xzf git-lfs-linux-amd64-v3.6.1.tar.gz
+mkdir -p ~/bin && cp git-lfs-3.6.1/git-lfs ~/bin/
+echo 'export PATH=$HOME/bin:$PATH' >> ~/.bashrc && source ~/.bashrc
+git lfs install
+```
+(Windows: Git for Windows already includes LFS. macOS: `brew install git-lfs`, then `git lfs install`.)
+
+**1.3 Clone your fork and connect it to the team repo:**
+```bash
+cd ~/Documents                       # or wherever you keep projects
+git clone https://github.com/YOUR_USERNAME/beta-estimation-competition.git
+cd beta-estimation-competition
+git remote add upstream https://github.com/FormulaBuckeyes/beta-estimation-competition.git
+git lfs pull
+ls -lh data/
+```
+✔ `trainingdata_randominputs.csv` should be about **450M**. If it's ~130 bytes, it's only a pointer: run `git lfs pull` again.
 
 > **Please clone only once.** Our org has a small monthly Git LFS download allowance (~600 MB per clone).
-> Keep your folder and update it (step 3.1) instead of cloning again. Downloading the repo as a ZIP does **not**
-> include the data.
+> Keep this folder and update it with step 3.1 instead of cloning again. "Download ZIP" does **not** include the data.
+
+**1.4 Make a token for pushing.** GitHub doesn't accept your password for `git push`. Go to
+**GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token**,
+tick **repo**, and copy the token. When `git push` asks for a password, paste the token. To avoid pasting it
+every time: `git config --global credential.helper store` (saves it in a file in your home folder).
 
 ### 2. Install the software
 * **MATLAB:** R2023b or newer, with **Deep Learning Toolbox** and the
   **Deep Learning Toolbox Converter for ONNX Model Format** add-on (Home → Add-Ons → search "ONNX").
-* **Python (optional, only if you'd rather use PyTorch):** Python 3.10+, then from the repo folder:
-  `pip install torch -r scoring/requirements.txt`
+* **Python (only if you'd rather use PyTorch):** Python 3.10+, then from the repo folder:
+  `pip install --user torch -r scoring/requirements.txt`
 
 ### 3. Train a model and make your submission file
 
-**3.1 Update your copy first.** On your fork's GitHub page click **Sync fork → Update branch**, then in GitHub
-Desktop click **Fetch origin** → **Pull origin**.
+**3.1 Get the latest version of the team repo first** (run in the repo folder):
+```bash
+git pull upstream main
+git push origin main          # keeps your fork on GitHub in sync too
+```
 
 Then follow **either** the MATLAB **or** the Python path.
 
 #### MATLAB path
-1. Open `starter\train_model1_example.m` in MATLAB.
-2. Near the top, set `GITHUB_USER = "your-github-username";` to **your** GitHub username, exactly.
-3. In the command window, go to the starter folder and run it:
+1. Open `starter/train_model1_example.m` in MATLAB.
+2. On line 10, set `GITHUB_USER = "YOUR_USERNAME";`.
+3. In the MATLAB command window:
    ```matlab
-   cd('C:\GITHUB\beta-estimation-competition\starter')   % wherever you cloned it
+   cd ~/Documents/beta-estimation-competition/starter     % wherever you cloned it
    train_model1_example
    ```
 4. What you'll see: loading the data takes a minute or two, then a training-progress window runs for 30 epochs.
-   At the end the command window prints the parameter count, a validation RMSE in degrees, and:
-   ```
-   Wrote C:\GITHUB\beta-estimation-competition\submissions\<you>\model1.sub
-   ```
-   The script saves your network as `starter\model1.onnx` and then calls `submit` for you, which makes the
-   `.sub` file. That `.sub` is the only file you hand in.
+   At the end the command window prints the parameter count, a validation RMSE in degrees, and
+   `Wrote .../submissions/YOUR_USERNAME/model1.sub`.
+   The script saves your network as `starter/model1.onnx`, then calls `submit` for you to make the `.sub` file.
+   That `.sub` file is the only thing you hand in.
 
-Once you've changed the network, run the whole script again. If you only want to re-package a saved model:
+To re-package a model you already saved, without retraining:
 ```matlab
-cd('C:\GITHUB\beta-estimation-competition')
+cd ~/Documents/beta-estimation-competition
 addpath submit
-submit("your-github-username", 1, "starter\model1.onnx", Window=10)
+submit("YOUR_USERNAME", 1, "starter/model1.onnx", Window=10)
 ```
 
 #### Python path
-From the repo folder (in GitHub Desktop: **Repository → Open in Command Prompt**):
+From the repo folder:
 ```bash
 python starter/train_model1_example.py
-python submit/submit.py --user your-github-username --model 1 --onnx model1.onnx --window 10
+python submit/submit.py --user YOUR_USERNAME --model 1 --onnx model1.onnx --window 10
 ```
-The first command trains and saves `model1.onnx` in the repo folder. The second checks the model, prints
-something like `OK: 2,821 parameters` and `RMSE on the validation runs: 15.9 deg`, and writes
-`submissions/<you>/model1.sub`. Add `--check-only` to the second command to test a model without making a
-submission file.
+The first command trains and saves `model1.onnx` in the repo folder. The second checks it, prints something like
+`OK: 2,821 parameters` and `RMSE on the validation runs: 15.9 deg`, and writes `submissions/YOUR_USERNAME/model1.sub`.
+Add `--check-only` to test a model without making a submission file.
 
 #### What is `Window`?
 Your network sees the last **Window** samples of each input, not just the current one. The data is 500 Hz, so
-`Window=10` means the last 20 ms and `Window=250` means the last half-second. A bigger window gives the network
-more history but more inputs, so more parameters (the limit is 10,000). **The `Window` you pass to `submit` must
-match the window you trained with.** The starter sets both from the `WINDOW` variable, so if you change
-`WINDOW` at the top of the script, everything stays in sync. If the numbers don't match, the bot rejects the
-submission with a message explaining why.
+`Window=10` is the last 20 ms and `Window=250` is the last half-second. A bigger window gives the network more
+history but more inputs, so more parameters (limit 10,000). **The `Window` you pass to `submit` must match the
+window you trained with.** The starter uses its `WINDOW` variable for both, so change it there. If they don't
+match, the bot rejects the submission and says why.
 
-#### Is my model file private?
-Yes. The `.sub` file is **encrypted**: only the scoring bot can open it, so nobody else can see or copy your
-model, even though the repo is public. Don't commit your `.onnx` file. The `.gitignore` already blocks `.onnx`
-files.
+#### Is my model private?
+Yes. The `.sub` file is **encrypted**: only the scoring bot can open it, so nobody can see or copy your model even
+though the repo is public. Never commit your `.onnx` file (`.gitignore` already blocks it).
 
-### 4. Send it in (pull request)
-1. In GitHub Desktop, the **Changes** list should show exactly one file:
-   `submissions/<you>/model1.sub` (or `model2.sub`). Uncheck anything else.
-2. Type a summary like `Model 1 submission`, click **Commit to main**, then **Push origin**.
-3. Click **Preview Pull Request → Create pull request** (or on your fork's GitHub page:
-   **Contribute → Open pull request**). Check that it goes **into `FormulaBuckeyes/beta-estimation-competition`**,
-   then click **Create pull request**.
+### 4. Send it in
+In the repo folder:
+```bash
+git status                                         # should list only submissions/YOUR_USERNAME/model1.sub
+git add submissions/YOUR_USERNAME/model1.sub
+git commit -m "Model 1 submission"
+git push origin main
+```
+Then open this link in a browser (with your username filled in) and click **Create pull request**:
+```
+https://github.com/FormulaBuckeyes/beta-estimation-competition/compare/main...YOUR_USERNAME:beta-estimation-competition:main
+```
+The pull request must contain **only** your `.sub` file(s). If GitHub shows other changed files, your fork is
+behind: run step 3.1, then push again.
 
 ### 5. Get your score
-Within a few minutes the bot comments on your pull request with your RMSE and your rank, saves your file, updates
-the leaderboard below, and closes the PR. That's normal: closed means scored. If something is wrong (too many
-parameters, wrong window, a disallowed input), the comment says what. Fix it, then repeat steps 3 and 4.
+Within a few minutes the bot comments on your pull request with your RMSE and rank, saves your file, updates the
+leaderboard at the top of this page, and **closes** the PR. Closed means scored. If something is wrong (too many
+parameters, wrong window, an input that isn't allowed), the comment says what; fix it and repeat steps 3 and 4.
 
 * **One scored submission per model per day** (Eastern time). Rejected submissions don't count.
 * Your **latest** scored submission is the one on the leaderboard, even if an earlier one was better.
@@ -184,25 +238,6 @@ Only standard ONNX operators are allowed, and the file must be under 5 MB.
 **Bringing a model into Simulink:** `net = importNetworkFromONNX("model1.onnx")`, then use a *Predict* block or
 `exportNetworkToSimulink(net)`.
 
-## Leaderboard
-
-<!-- LEADERBOARD:START -->
-### Overall (out of 50 points)
-
-| Rank | Competitor | Model 1 | Model 2 | Total |
-|---:|---|---:|---:|---:|
-| 1 | @remus4444 | 15.00 | – | **15.00** |
-
-### Model 1 (15 points, closes 2026-12-30)
-
-| Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |
-|---:|---|---:|---:|---:|---:|---|
-| 1 | @remus4444 | 12.711 | 15.00 | 2,821 | 10 | 2026-12-17 01:23 |
-
-### Model 2 (35 points, closes 2027-01-10)
-
-_No submissions scored yet._
-<!-- LEADERBOARD:END -->
 
 ---
 
