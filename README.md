@@ -140,15 +140,11 @@ Only standard ONNX operators are allowed, and the file must be under 5 MB.
 <!-- LEADERBOARD:START -->
 ### Overall (out of 50 points)
 
-| Rank | Competitor | Model 1 | Model 2 | Total |
-|---:|---|---:|---:|---:|
-| 1 | TEST (ignore) (@remus4444) | 15.00 | – | **15.00** |
+_No submissions scored yet._
 
 ### Model 1 (15 points, closes 2026-12-30)
 
-| Rank | Competitor | RMSE (deg) | Points | Parameters | Window | Submitted |
-|---:|---|---:|---:|---:|---:|---|
-| 1 | TEST (ignore) (@remus4444) | 10.956 | 15.00 | 2,821 | 10 | 2026-12-17 00:30 |
+_No submissions scored yet._
 
 ### Model 2 (35 points, closes 2027-01-10)
 

@@ -1,13 +1,1 @@
-[
- {
-  "user": "remus4444",
-  "name": "TEST (ignore)",
-  "model": 1,
-  "rmse": 10.9556,
-  "params": 2821,
-  "window": 10,
-  "time": "2026-12-17T00:30:57-05:00",
-  "pr": 1,
-  "sha256": "e36d363195bfd2f377cea69861b1802a6ab58cfde77b45ebcaed9725b158560e"
- }
-]
+[]
