@@ -54,7 +54,7 @@ def main():
         sys.exit(f"NOT VALID: {exc}")
     print(f"OK: {params:,} parameters (limit {comp['max_parameters']:,})")
     print(f"RMSE on the validation runs: {rmse:.3f} deg over {n:,} samples "
-          "(the hidden test run is a different, lower-grip track, so expect worse)")
+          "(the hidden test run is a lap of a different track, so expect a different number)")
     if a.check_only:
         return
 

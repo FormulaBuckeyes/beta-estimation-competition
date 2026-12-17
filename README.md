@@ -38,7 +38,7 @@ Model 1 results are final on Dec 31. The leaderboard below updates automatically
 
 ## Scoring
 
-Every model is run on a **hidden test run**: a random track layout with **much lower grip** than the training data.
+Every model is run on a **hidden test run**: a lap of a track the models have never seen, which is not in the training or validation data.
 
 ```
 RMSE   = sqrt( mean( (β_predicted − β_true)² ) )      in degrees, over every sample where Vx ≥ 10.8 km/h (3 m/s)
