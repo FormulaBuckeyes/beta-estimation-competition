@@ -156,8 +156,13 @@ _No submissions scored yet._
 ## For organizers
 
 * **Settings live in [`competition.yaml`](competition.yaml)**: deadlines, points, allowed channels, limits.
-* **Scoring** is [`.github/workflows/score.yml`](.github/workflows/score.yml), which runs `scoring/score_pr.py` on every PR.
-  It uses `pull_request_target`, so it always runs the trusted copy on `main` and never runs code from a PR.
+* **Scoring** happens in two steps. [`submission.yml`](.github/workflows/submission.yml) runs on each PR with no
+  secrets. When it finishes, [`score.yml`](.github/workflows/score.yml) starts through `workflow_run`. That always
+  runs the trusted copy on `main` (which holds the secret) and never runs code from a PR. (GitHub blocks
+  `pull_request_target` on public repos by default, so it isn't used.) To score a PR by hand, go to
+  Actions → *Score submission* → *Run workflow*, choose `pr` and enter the number.
+* If a competitor's PR shows "approval required" under Actions, click **Approve and run** (GitHub asks for this
+  for some first-time contributors).
 * **Secret:** the workflow needs the repo secret `SCORING_PRIVATE_KEY` (Settings → Secrets and variables → Actions).
   It's the private half of `submit/public_key.pem`. Make the pair with `make_keys` (MATLAB, from `scoring/`) or
   `python scoring/make_keys.py`, paste the private key into the secret, commit the public key, then delete the

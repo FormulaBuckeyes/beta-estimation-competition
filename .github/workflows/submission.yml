@@ -1,0 +1,17 @@
+name: Submission received
+
+# Step 1 of 2. Runs on every pull request with NO secrets and a read-only token
+# (GitHub's default for pull requests from forks). It does nothing itself; its
+# completion triggers score.yml, which runs trusted code from main with the secret.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  received:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Submission for PR #${{ github.event.pull_request.number }} received; scoring starts next."
