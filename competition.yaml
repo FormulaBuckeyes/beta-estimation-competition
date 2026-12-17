@@ -39,8 +39,7 @@ models:
       - AVy_R2
       - AV_Mt_D2_L               # rear motor speeds, rpm
       - AV_Mt_D2_R
-      - M_Mtr_D2_L               # rear motor torques, Nm
-      - M_Mtr_D2_R
+      - M_Mtr_D2_L               # left rear motor torque, Nm (right torque M_Mtr_D2_R is missing from most runs)
       - Steer_SW                 # steering wheel angle, deg
       - Throttle                 # pedal, 0-1
       - PbkL_L1                  # brake pressures, MPa

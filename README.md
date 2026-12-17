@@ -205,7 +205,7 @@ Use the validation runs to check your model, not to train it, if you want an hon
 | `Steer_SW` | steering wheel angle | deg |
 | `AVy_L1`, `AVy_R1`, `AVy_L2`, `AVy_R2` | wheel speeds (L/R = left/right, 1 = front, 2 = rear) | rpm |
 | `AV_Mt_D2_L`, `AV_Mt_D2_R` | rear motor speeds | rpm |
-| `M_Mtr_D2_L`, `M_Mtr_D2_R` | rear motor torques | Nm |
+| `M_Mtr_D2_L` | left rear motor torque | Nm |
 | `Throttle` | throttle pedal | 0–1 |
 | `PbkL_L1` … `PbkL_R2` | brake pressures | MPa |
 | `CmpD_L1` … `CmpD_R2` | suspension compression | mm |
@@ -215,6 +215,10 @@ Use the validation runs to check your model, not to train it, if you want an hon
 only used to skip slow samples. Everything else in the files (tire slip angles and forces, positions, heading
 `Yaw`, roll/pitch angles, `Station`, and the unnamed `(null)` columns) is simulator truth that the car can't
 measure, so the scorer never passes it to your model.
+
+**Ignore the unnamed `(null)` columns.** They are a copy of every channel one sample (2 ms) in the future,
+so using them would be look-ahead. The scorer never gives them to your model. `M_Mtr_D2_R` (right motor
+torque) is not allowed, because most runs don't include it.
 
 Watch out: the training run includes spins and reversing, where β goes past ±90° and wraps around ±180°.
 Decide how your training handles those samples.
