@@ -1,19 +1,25 @@
 name: Score submission
 
-# pull_request_target runs THIS file from main (never the PR's copy) and has the
-# scoring secret. It must never check out or run code from the pull request:
-# score_pr.py only downloads the encrypted .sub file through the API.
+# Step 2 of 2. Starts when "Submission received" finishes for a pull request.
+# workflow_run always runs THIS file from main and has the scoring secret.
+# (GitHub blocks pull_request_target on public repos, so we use this pattern.)
+# It never checks out or runs code from the pull request: score_pr.py only
+# downloads the encrypted .sub file through the API.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: ["Submission received"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       mode:
-        description: "rescore = re-score every submission on main (after replacing hidden data); leaderboard = rebuild README only"
+        description: "rescore = re-score every submission on main (after replacing hidden data); leaderboard = rebuild README only; pr = score one PR"
         required: true
         default: leaderboard
         type: choice
-        options: [leaderboard, rescore]
+        options: [leaderboard, rescore, pr]
+      pr:
+        description: "PR number (only for mode = pr)"
+        required: false
 
 permissions:
   contents: write        # save scored file + results + README to main
@@ -38,11 +44,18 @@ jobs:
           cache-dependency-path: scoring/requirements.txt
       - run: pip install -r scoring/requirements.txt
       - name: Score pull request
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SCORING_PRIVATE_KEY: ${{ secrets.SCORING_PRIVATE_KEY }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python scoring/score_pr.py sha "$HEAD_SHA"
+      - name: Score pull request (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'pr'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCORING_PRIVATE_KEY: ${{ secrets.SCORING_PRIVATE_KEY }}
+          PR_NUMBER: ${{ inputs.pr }}
         run: python scoring/score_pr.py pr "$PR_NUMBER"
       - name: Re-score everything
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rescore'

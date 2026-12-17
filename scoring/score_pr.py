@@ -1,6 +1,7 @@
 """Score a submission pull request (run by .github/workflows/score.yml).
 
     python scoring/score_pr.py pr <number>     score one PR
+    python scoring/score_pr.py sha <head-sha>  score the open PR whose head is this commit
     python scoring/score_pr.py rescore         re-score every submission on main
                                                (use after replacing the hidden data)
 
@@ -248,6 +249,21 @@ def score_pr(number):
     return 0 if ok else 1
 
 
+def score_sha(sha):
+    """Find the open PR whose head commit is `sha` (works for fork PRs, where the
+    workflow_run payload has no PR number) and score it."""
+    page = 1
+    while True:
+        pulls = gh("GET", f"/repos/{REPO}/pulls?state=open&per_page=100&page={page}")
+        for p in pulls:
+            if p["head"]["sha"] == sha:
+                return score_pr(p["number"])
+        if len(pulls) < 100:
+            print(f"no open PR has head {sha}; it may have been updated or closed since")
+            return 0
+        page += 1
+
+
 # ---------------------------------------------------------------- re-score everything
 
 def rescore():
@@ -282,6 +298,8 @@ if __name__ == "__main__":
     try:
         if len(sys.argv) == 3 and sys.argv[1] == "pr":
             sys.exit(score_pr(int(sys.argv[2])))
+        if len(sys.argv) == 3 and sys.argv[1] == "sha" and re.fullmatch(r"[0-9a-f]{40}", sys.argv[2]):
+            sys.exit(score_sha(sys.argv[2]))
         if len(sys.argv) == 2 and sys.argv[1] == "rescore":
             sys.exit(rescore())
         sys.exit(__doc__)
