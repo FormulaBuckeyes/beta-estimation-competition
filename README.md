@@ -141,11 +141,6 @@ ls -lh data/
 > **Please clone only once.** Our org has a small monthly Git LFS download allowance (~600 MB per clone).
 > Keep this folder and update it with step 3.1 instead of cloning again. "Download ZIP" does **not** include the data.
 
-**1.4 Make a token for pushing.** GitHub doesn't accept your password for `git push`. Go to
-**GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token**,
-tick **repo**, and copy the token. When `git push` asks for a password, paste the token. To avoid pasting it
-every time: `git config --global credential.helper store` (saves it in a file in your home folder).
-
 ### 2. Install the software
 * **MATLAB:** R2023b or newer, with **Deep Learning Toolbox** and the
   **Deep Learning Toolbox Converter for ONNX Model Format** add-on (Home → Add-Ons → search "ONNX").
