@@ -68,11 +68,39 @@ def pr_files(pr):
 
 # ---------------------------------------------------------------- shared
 
+class KeySetupError(Exception):
+    """The organizers' key setup is broken (not the competitor's fault)."""
+
+
 def private_key():
+    """Load the secret and check it is the partner of submit/public_key.pem.
+    Only public information (key fingerprints) is ever printed."""
+    from cryptography.hazmat.primitives import hashes, serialization
+
     key = os.environ.get("SCORING_PRIVATE_KEY", "").strip()
     if not key:
-        raise RuntimeError("SCORING_PRIVATE_KEY secret is not set")
-    return key.encode()
+        raise KeySetupError("the SCORING_PRIVATE_KEY secret is not set")
+    key = key.replace("\r\n", "\n").encode()
+    try:
+        priv = serialization.load_pem_private_key(key, password=None)
+    except Exception as exc:
+        raise KeySetupError(f"the SCORING_PRIVATE_KEY secret is not a valid PEM private key "
+                            f"({type(exc).__name__}; {len(key)} bytes; has BEGIN line: "
+                            f"{key.startswith(b'-----BEGIN')}; has END line: "
+                            f"{key.rstrip().endswith(b'-----')})") from None
+
+    def fp(pub):
+        der = pub.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        h = hashes.Hash(hashes.SHA256()); h.update(der)
+        return h.finalize().hex()[:16]
+
+    with open(os.path.join(ROOT, "submit", "public_key.pem"), "rb") as f:
+        repo_pub = serialization.load_pem_public_key(f.read())
+    if fp(priv.public_key()) != fp(repo_pub):
+        raise KeySetupError(f"SCORING_PRIVATE_KEY (fingerprint {fp(priv.public_key())}) does not match "
+                            f"submit/public_key.pem (fingerprint {fp(repo_pub)})")
+    print(f"scoring key OK (fingerprint {fp(repo_pub)})")
+    return key
 
 
 class HiddenRuns:
@@ -177,7 +205,14 @@ def score_pr(number):
         return 1
 
     results = leaderboard.load_results()
-    priv = private_key()
+    try:
+        priv = private_key()
+    except KeySetupError as exc:
+        print(f"KEY SETUP PROBLEM: {exc}")
+        comment(number, "### ⚠️ Submission not scored yet\n\nThe scoring bot's key setup has a problem on the "
+                        "organizers' side. This did not count toward your daily limit; the organizers will re-run it."
+                        f"\n\n<details><summary>For organizers</summary>\n\n{exc}\n</details>")
+        return 1
     runs = load_hidden_runs(priv)
     report, new_entries, committed = [], [], []
     ok = True
