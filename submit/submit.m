@@ -2,7 +2,7 @@ function outFile = submit(githubUser, modelNumber, onnxFile, opts)
 %SUBMIT Package and encrypt an ONNX model for the competition.
 %   submit("your-github-username", 1, "model.onnx", Window=10)
 %   submit("your-github-username", 2, "model2.onnx", Window=20, ...
-%          Channels=["Lat Accel","Yaw Accel","GPS Speed"], Name="Team Skid")
+%          Channels=["Ay","AVz","Ax","AVy_L2","AVy_R2"], Name="Team Skid")
 %
 %   Writes submissions/<githubUser>/model<N>.sub in this repo folder.
 %   Commit that one file to your fork and open a pull request (see README).
@@ -19,8 +19,7 @@ arguments
     githubUser (1,1) string
     modelNumber (1,1) double {mustBeMember(modelNumber, [1 2])}
     onnxFile (1,1) string
-    opts.Channels string = ["Lat Accel", "Steering Pos 1", "Yaw Accel", ...
-                            "FL Wheel Speed", "FR Wheel Speed"]
+    opts.Channels string = ["Ay", "Steer_SW", "AVz", "AVy_L1", "AVy_R1"]
     opts.Window (1,1) double {mustBeInteger, mustBePositive} = 1
     opts.Layout (1,1) string {mustBeMember(opts.Layout, ["flat", "BTC", "TBC", "BCT"])} = "flat"
     opts.Name (1,1) string = ""

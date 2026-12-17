@@ -4,14 +4,12 @@ Train a small neural network that estimates **vehicle body slip angle (β)** fro
 The best models will be candidates to run on the FB27 VCU, and the results feed into our 2027 business
 presentation.
 
-> ⚠️ **The data in `data/` is placeholder data** made with a simple bicycle model so the pipeline can be tested.
-> The real CarSim DiL training packet will replace it. When that happens, all scores are re-run on the real hidden test run.
 
 ## Dates and points
 
 | | Inputs allowed | Deadline (11:59 PM Eastern) | Points |
 |---|---|---|---:|
-| **Model 1** | Lat Accel, Steering Pos 1, Yaw Accel (yaw rate), FL Wheel Speed, FR Wheel Speed | **Dec 30, 2026** | 15 |
+| **Model 1** | `Ay` (lat accel), `Steer_SW` (steering wheel angle), `AVz` (yaw rate), `AVy_L1`, `AVy_R1` (front wheel speeds) | **Dec 30, 2026** | 15 |
 | **Model 2** | Any car sensor in the [Model 2 list](competition.yaml) | **Jan 10, 2027** | 35 |
 
 Model 1 results are final on Dec 31. The leaderboard below updates automatically whenever a submission is scored.
@@ -21,10 +19,11 @@ Model 1 results are final on Dec 31. The leaderboard below updates automatically
 Every model is run on a **hidden test run**: a random track layout with **much lower grip** than the training data.
 
 ```
-RMSE   = sqrt( mean( (β_predicted − β_true)² ) )      in degrees, over every sample where Vx ≥ 3 m/s
+RMSE   = sqrt( mean( (β_predicted − β_true)² ) )      in degrees, over every sample where Vx ≥ 10.8 km/h (3 m/s)
 Points = P × (best RMSE / your RMSE)                  P = 15 for Model 1, 35 for Model 2
 ```
 
+The error is wrapped to ±180°, so 179° vs −179° counts as 2°, not 358°.
 The best model gets the full points. A model with twice the best error gets half.
 Your **latest** scored submission for each model is the one that counts.
 
@@ -40,7 +39,10 @@ Your **latest** scored submission for each model is the one that counts.
 ## How to take part
 
 ### 1. Get the repo
-Click **Fork** (top right) to make your own copy, then clone your fork or download it as a ZIP.
+Click **Fork** (top right) to make your own copy, then clone it. The data files are stored with
+[Git LFS](https://git-lfs.com), so install it first (`git lfs install`), or download the CSVs one at a time
+from the `data/` folder on GitHub. **Downloading the repo as a ZIP does not include the data**, only small
+pointer files.
 
 ### 2. Train a model
 * **MATLAB:** open `starter/train_model1_example.m` and run it from the `starter/` folder. It trains a baseline,
@@ -60,7 +62,7 @@ python submit/submit.py --user your-github-username --model 1 --onnx model1.onnx
 ```
 This writes `submissions/<your-username>/model1.sub`. It is **encrypted**: only the scoring bot can open it,
 so nobody else can see or copy your model. (The Python version also runs every check and shows your RMSE on
-`data/sample_run.csv` first. Add `--check-only` to test without submitting.)
+the `data/validationdata_*.csv` runs first. Add `--check-only` to test without submitting.)
 
 ### 4. Open a pull request
 * **On the website:** open your fork, go into the `submissions/` folder, click **Add file → Upload files**, and drag
@@ -76,21 +78,37 @@ Before each new submission, click **Sync fork** on your fork's page so it's up t
 
 ## Data
 
-Each run is a CSV file with one row per sample. Columns are named exactly as in the team's sensor & channel list,
-in the car's units:
+CarSim DiL runs, sampled at **500 Hz** (one row every 0.002 s), with CarSim's own column names.
 
-| Column | Unit | | Column | Unit |
-|---|---|---|---|---|
-| Time | s | | FL/FR/RL/RR Wheel Speed | rpm |
-| Lat Accel, Long Accel, Vert Accel | G | | L/R Motor Speed | rpm |
-| Yaw Accel, Pitch Accel, Roll Accel | **deg/s (rates)** | | L/R Motor Torque Req | Nm |
-| GPS Speed | kph | | Steering Pos 1/2 | mm (rack) |
-| Throttle Pos 1/2, Brake Pos 1/2 | – | | Front/Rear Brake Pres | bar |
-| FL/FR/RL/RR Shock Def | mm | | | |
-| **Beta** | **deg (target)** | | **Vx** | m/s (ground truth, not an input) |
+| File | What it is |
+|---|---|
+| `data/trainingdata_randominputs.csv` | 8.7 min of random driving (472 MB) |
+| `data/validationdata_*.csv` | 20°/45°/90° step steer, 45° sine steer, constant radius with increasing speed |
 
-* `data/*train*.csv`: training runs.
-* `data/sample_run.csv`: a short run for checking your model locally. Don't train on it if you want an honest number.
+Use the validation runs to check your model, not to train it, if you want an honest estimate.
+
+**Inputs your model may use** (Model 1 = the first five; Model 2 = any of these, full list in [`competition.yaml`](competition.yaml)):
+
+| Column | Signal | Unit |
+|---|---|---|
+| `Ay`, `Ax`, `Az` | lateral / longitudinal / vertical accel | g |
+| `AVz`, `AVx`, `AVy` | yaw / roll / pitch **rate** | deg/s |
+| `Steer_SW` | steering wheel angle | deg |
+| `AVy_L1`, `AVy_R1`, `AVy_L2`, `AVy_R2` | wheel speeds (L/R = left/right, 1 = front, 2 = rear) | rpm |
+| `AV_Mt_D2_L`, `AV_Mt_D2_R` | rear motor speeds | rpm |
+| `M_Mtr_D2_L`, `M_Mtr_D2_R` | rear motor torques | Nm |
+| `Throttle` | throttle pedal | 0–1 |
+| `PbkL_L1` … `PbkL_R2` | brake pressures | MPa |
+| `CmpD_L1` … `CmpD_R2` | suspension compression | mm |
+| `GPS_Lat`, `GPS_Long` | GPS position | deg |
+
+**Target and ground truth (never model inputs):** `Beta` (body slip, deg) is what you predict. `Vx` (km/h) is
+only used to skip slow samples. Everything else in the files (tire slip angles and forces, positions, heading
+`Yaw`, roll/pitch angles, `Station`, and the unnamed `(null)` columns) is simulator truth that the car can't
+measure, so the scorer never passes it to your model.
+
+Watch out: the training run includes spins and reversing, where β goes past ±90° and wraps around ±180°.
+Decide how your training handles those samples.
 
 ## Model format
 
