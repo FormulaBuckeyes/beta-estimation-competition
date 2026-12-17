@@ -17,10 +17,7 @@ files = dir(fullfile(root, "data", "*train*.csv"));
 %% Build lagged inputs: each row is [x(t-W+1) ... x(t)], oldest first, all channels per time step
 F = []; y = [];
 for k = 1:numel(files)
-    f = fullfile(files(k).folder, files(k).name);
-    io = detectImportOptions(f, VariableNamingRule="preserve");
-    io.SelectedVariableNames = [CHANNELS, "Beta", "Vx"];   % the file is large; only load what we need
-    T = readtable(f, io);
+    T = readRun(fullfile(files(k).folder, files(k).name), [CHANNELS, "Beta", "Vx"]);
     [Fk, yk] = makeWindows(T, CHANNELS, WINDOW, MIN_SPEED);
     F = [F; Fk]; y = [y; yk]; %#ok<AGROW>
 end
@@ -50,7 +47,8 @@ net = trainnet(Ftr, ytr, net, "mse", opts);
 nParams = sum(cellfun(@numel, net.Learnables.Value));
 fprintf("Learnable parameters: %d (the scorer also counts the %d normalization constants)\n", ...
         nParams, 2 * WINDOW * numel(CHANNELS));
-valRMSE = sqrt(mean((predict(net, Fval) - yval).^2));
+yhat = extractdata(predict(net, dlarray(Fval', "CB")))';
+valRMSE = sqrt(mean((yhat - yval).^2));
 fprintf("Validation RMSE: %.3f deg\n", valRMSE);
 
 %% Export and package
@@ -60,6 +58,31 @@ addpath(fullfile(root, "submit"));
 submit("your-github-username", 1, "model1.onnx", Window=WINDOW, Channels=CHANNELS);
 
 %% ---------------------------------------------------------------------
+function T = readRun(f, cols)
+% Read only the columns we need from a CarSim CSV (the header is the first line).
+fid = fopen(f, "r");
+if fid < 0, error("Could not open %s", f); end
+hdr = strtrim(split(erase(string(fgetl(fid)), char(65279)), ","));   % drop any byte-order mark
+fclose(fid);
+if startsWith(hdr(1), "version https://git-lfs")
+    error("%s is a Git LFS pointer, not the data. Run 'git lfs pull' in the repo folder " + ...
+          "(or download the file from the data/ folder on GitHub).", f);
+end
+missing = setdiff(cols, hdr);
+if ~isempty(missing)
+    error("%s has no column(s): %s", f, strjoin(missing, ", "));
+end
+hdr = matlab.lang.makeUniqueStrings(hdr);   % CarSim repeats "(null)" for unnamed columns
+io = delimitedTextImportOptions(NumVariables=numel(hdr), Delimiter=",", ...
+    DataLines=[2 Inf], VariableNamingRule="preserve");
+io.VariableNames = cellstr(hdr);
+io.VariableTypes = repmat({'double'}, 1, numel(hdr));
+io.SelectedVariableNames = cellstr(cols);
+io.ExtraColumnsRule = "ignore";
+io.EmptyLineRule = "skip";
+T = readtable(f, io);
+end
+
 function [F, y] = makeWindows(T, channels, W, minSpeed)
 X = T{:, channels};                         % [N x C] raw signals
 N = size(X, 1); C = numel(channels);
