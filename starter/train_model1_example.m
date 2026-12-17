@@ -8,6 +8,9 @@
 % This is a baseline to get you started, not a good model. Beat it!
 
 GITHUB_USER = "your-github-username";   % <-- put YOUR GitHub username here
+if GITHUB_USER == "your-github-username"
+    error("Set GITHUB_USER at the top of this script to your GitHub username, then run it again.");
+end
 WINDOW   = 10;   % samples of history per prediction. Data is 500 Hz, so 10 = 20 ms
 CHANNELS = ["Ay", "Steer_SW", "AVz", "AVy_L1", "AVy_R1"];   % lat accel, steering wheel angle, yaw rate, FL/FR wheel speed
 MIN_SPEED = 10.8; % km/h (3 m/s); slower samples are not scored, so don't train on them
@@ -55,9 +58,6 @@ fprintf("Validation RMSE: %.3f deg\n", valRMSE);
 %% Export and package
 exportONNXNetwork(net, "model1.onnx");
 % This writes ../submissions/<GITHUB_USER>/model1.sub, the file you hand in
-if GITHUB_USER == "your-github-username"
-    error("Set GITHUB_USER at the top of this script to your GitHub username, then run it again.");
-end
 addpath(fullfile(root, "submit"));
 submit(GITHUB_USER, 1, "model1.onnx", Window=WINDOW, Channels=CHANNELS);
 
