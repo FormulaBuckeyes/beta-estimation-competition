@@ -55,5 +55,5 @@ def decrypt(blob: bytes, private_key_pem: bytes) -> bytes:
     except DecryptError:
         raise
     except Exception as exc:  # never leak details of key material
-        raise DecryptError("could not decrypt file (was it made with submit.m / submit.py "
+        raise DecryptError("could not decrypt file (was it made with submit.m "
                            "and the current public key?)") from exc

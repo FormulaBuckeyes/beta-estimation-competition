@@ -55,7 +55,7 @@ Your **latest** scored submission for each model is the one that counts.
 2. **Only car sensors as inputs.** The scorer only passes the channels allowed for that model. CarSim ground-truth states (β, Vx, Vy...) are never available to your model.
 3. **No look-ahead.** For the prediction at time *t*, the scorer passes only samples up to *t*. You choose how much history you want (`window`, up to 500 samples).
 4. **One scored submission per model per day** (Eastern time). Submissions that fail the checks don't count.
-5. **ONNX format.** It's what lets us score fairly, keep your model private, and bring it back into Simulink. MATLAB, PyTorch, TensorFlow etc. can all export it.
+5. **ONNX format.** It's what lets us score fairly, keep your model private, and bring it back into Simulink. MATLAB exports it with `exportONNXNetwork`.
 6. Be a good teammate: don't try to break or game the scorer. Report bugs to the organizers instead.
 
 ## How to take part
@@ -106,8 +106,9 @@ every time: `git config --global credential.helper store` (saves it in a file in
 ### 2. Install the software
 * **MATLAB:** R2023b or newer, with **Deep Learning Toolbox** and the
   **Deep Learning Toolbox Converter for ONNX Model Format** add-on (Home → Add-Ons → search "ONNX").
-* **Python (only if you'd rather use PyTorch):** Python 3.10+, then from the repo folder:
-  `pip install --user torch -r scoring/requirements.txt`
+
+Everything in this competition is done in MATLAB. (You can build your network in other software if you like,
+as long as you export it to ONNX yourself, but you're on your own there.)
 
 ### 3. Train a model and make your submission file
 
@@ -117,9 +118,6 @@ git pull upstream main
 git push origin main          # keeps your fork on GitHub in sync too
 ```
 
-Then follow **either** the MATLAB **or** the Python path.
-
-#### MATLAB path
 1. Open `starter/train_model1_example.m` in MATLAB.
 2. On line 10, set `GITHUB_USER = "YOUR_USERNAME";`.
 3. In the MATLAB command window:
@@ -140,16 +138,6 @@ addpath submit
 submit("YOUR_USERNAME", 1, "starter/model1.onnx", Window=10)
 ```
 
-#### Python path
-From the repo folder:
-```bash
-python starter/train_model1_example.py
-python submit/submit.py --user YOUR_USERNAME --model 1 --onnx model1.onnx --window 10
-```
-The first command trains and saves `model1.onnx` in the repo folder. The second checks it, prints something like
-`OK: 2,821 parameters` and `RMSE on the validation runs: 15.9 deg`, and writes `submissions/YOUR_USERNAME/model1.sub`.
-Add `--check-only` to test a model without making a submission file.
-
 #### What is `Window`?
 Your network sees the last **Window** samples of each input, not just the current one. The data is 500 Hz, so
 `Window=10` is the last 20 ms and `Window=250` is the last half-second. A bigger window gives the network more
@@ -162,15 +150,13 @@ Yes. The `.sub` file is **encrypted**: only the scoring bot can open it, so nobo
 though the repo is public. Never commit your `.onnx` file (`.gitignore` already blocks it).
 
 #### Find out where your model is weak (optional, recommended)
-Before you submit, run your model on the validation runs and get a report with plots:
-```bash
-pip install --user matplotlib -r scoring/requirements.txt      # once
-python tools/evaluate_model.py --onnx starter/model1.onnx --model 1 --window 10
+Before you submit, run your model on the validation runs and get a report with plots. In MATLAB:
+```matlab
+cd ~/Documents/beta-estimation-competition/tools
+evaluate_model("../starter/model1.onnx", Window=10)
 ```
-(From MATLAB: `!python3 tools/evaluate_model.py --onnx starter/model1.onnx --model 1 --window 10` with the
-repo folder as the current folder.) Use the same `--window`, `--layout` and `--channels` you'll give `submit`.
-It scores the model exactly like the bot does and writes `reports/model1/report.html`. Open that in a web
-browser. It shows:
+Use the same `Window` (and `Channels`, for Model 2) that you'll give `submit`. It scores the model the same way
+the bot does, prints the RMSE of each run, and opens `reports/model1/report.html` in your browser. The report shows:
 * RMSE, bias and worst error for **each validation run**, and which runs dominate your total error
 * RMSE broken down by **lateral g, speed, steering rate and true |β|**, so you can see if you fail near the grip
   limit, in fast transients, or at large slip angles
@@ -242,9 +228,9 @@ the first sample is repeated. Pick the `layout` that matches your network's inpu
 
 | layout | Input shape | Typical source |
 |---|---|---|
-| `flat` (default) | `[batch, window × channels]`, ordered x(t−W+1) all channels, …, x(t) all channels | MATLAB `featureInputLayer`, PyTorch MLP |
-| `BTC` | `[batch, window, channels]` | PyTorch LSTM/GRU with `batch_first=True` |
-| `TBC` | `[window, batch, channels]` | PyTorch LSTM/GRU default |
+| `flat` (default) | `[batch, window × channels]`, ordered x(t−W+1) all channels, …, x(t) all channels | MATLAB `featureInputLayer` |
+| `BTC` | `[batch, window, channels]` | sequence networks |
+| `TBC` | `[window, batch, channels]` | sequence networks |
 | `BCT` | `[batch, channels, window]` | 1-D convolutions |
 
 Sequence outputs (one value per time step) are fine: the scorer uses the newest step.
@@ -258,6 +244,8 @@ Only standard ONNX operators are allowed, and the file must be under 5 MB.
 
 ## For organizers
 
+* **Competitors never need Python.** The only Python in this repo is the scoring bot in `scoring/`, which runs on
+  GitHub's servers (they have no MATLAB license). Nobody installs or runs it.
 * **Settings live in [`competition.yaml`](competition.yaml)**: deadlines, points, allowed channels, limits.
 * **Scoring** happens in two steps. [`submission.yml`](.github/workflows/submission.yml) runs on each PR with no
   secrets. When it finishes, [`score.yml`](.github/workflows/score.yml) starts through `workflow_run`. That always
@@ -267,13 +255,12 @@ Only standard ONNX operators are allowed, and the file must be under 5 MB.
 * If a competitor's PR shows "approval required" under Actions, click **Approve and run** (GitHub asks for this
   for some first-time contributors).
 * **Secret:** the workflow needs the repo secret `SCORING_PRIVATE_KEY` (Settings → Secrets and variables → Actions).
-  It's the private half of `submit/public_key.pem`. Make the pair with `make_keys` (MATLAB, from `scoring/`) or
-  `python scoring/make_keys.py`, paste the private key into the secret, commit the public key, then delete the
+  It's the private half of `submit/public_key.pem`. Make the pair with `make_keys` (MATLAB, from `scoring/`),
+  paste the private key into the secret, commit the public key, then delete the
   private key file. Never commit it. If it ever leaks, make a new pair, re-encrypt the hidden runs, and ask
   everyone to resubmit.
 * **Hidden test runs** go in `scoring/hidden/model1/` and `scoring/hidden/model2/` as encrypted files only:
-  `fb27_encrypt("run.csv", "../scoring/hidden/model1/run.csv.enc")` in MATLAB (from `submit/`), or
-  `python scoring/encrypt_file.py run.csv scoring/hidden/model1/run.csv.enc`. Never commit the plain CSV
+  `fb27_encrypt("run.csv", "../scoring/hidden/model1/run.csv.enc")` in MATLAB (from `submit/`). Never commit the plain CSV
   (`.gitattributes` would put it in LFS, publicly downloadable). If a model's folder has several runs, they are
   scored together. A model with an empty folder falls back to any `.enc` directly in `scoring/hidden/`.
 * **After changing the hidden data,** go to Actions → *Score submission* → *Run workflow* → `rescore`.
