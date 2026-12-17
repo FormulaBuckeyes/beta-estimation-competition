@@ -74,15 +74,33 @@ def private_key():
     return key.encode()
 
 
+class HiddenRuns:
+    """Hidden runs per model: scoring/hidden/model<N>/*.enc, or, if that folder is
+    empty, the shared scoring/hidden/*.enc. Decrypted lazily, once per model."""
+
+    def __init__(self, priv):
+        self.priv, self.cache = priv, {}
+
+    def paths(self, model):
+        base = os.path.join(ROOT, "scoring", "hidden")
+        return (sorted(glob.glob(os.path.join(base, f"model{model}", "*.enc")))
+                or sorted(glob.glob(os.path.join(base, "*.enc"))))
+
+    def __getitem__(self, model):
+        if model not in self.cache:
+            paths = self.paths(model)
+            if not paths:
+                raise RuntimeError(f"no hidden test runs for model {model}")
+            runs = []
+            for p in paths:
+                with open(p, "rb") as f:
+                    runs.append(fb27eval.read_run_csv(fb27crypto.decrypt(f.read(), self.priv)))
+            self.cache[model] = runs
+        return self.cache[model]
+
+
 def load_hidden_runs(priv):
-    paths = sorted(glob.glob(os.path.join(ROOT, "scoring", "hidden", "*.enc")))
-    if not paths:
-        raise RuntimeError("no hidden test runs in scoring/hidden/")
-    runs = []
-    for p in paths:
-        with open(p, "rb") as f:
-            runs.append(fb27eval.read_run_csv(fb27crypto.decrypt(f.read(), priv)))
-    return runs
+    return HiddenRuns(priv)
 
 
 def score_blob(blob, expected_model, comp, priv, runs):
@@ -94,7 +112,7 @@ def score_blob(blob, expected_model, comp, priv, runs):
     onnx_bytes, raw_cfg = fb27eval.unpack_bundle(zip_bytes, comp["max_file_mb"] * 2**20)
     sub = fb27eval.check_submission_config(raw_cfg, comp, expected_model)
     params = fb27eval.check_model(onnx_bytes, comp)
-    rmse, n = fb27eval.evaluate(onnx_bytes, sub, runs, comp)
+    rmse, n = fb27eval.evaluate(onnx_bytes, sub, runs[expected_model], comp)
     return sub, params, rmse
 
 

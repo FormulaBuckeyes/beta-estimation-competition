@@ -5,3 +5,10 @@ hidden*.csv
 *.onnx
 __pycache__/
 .venv/
+# plain scoring packs must never be committed
+scoring/hidden/**/*.csv
+scoring/hidden/**/*.mat
+
+# plain scoring runs: keep these outside the repo
+scoringrun_*
+*scoring*.csv

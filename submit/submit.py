@@ -3,15 +3,16 @@
     pip install -r scoring/requirements.txt
     python submit/submit.py --user YOUR_GITHUB_USERNAME --model 1 --onnx model.onnx --window 10
     python submit/submit.py --user YOUR_GITHUB_USERNAME --model 2 --onnx m2.onnx --window 20 \
-        --layout BTC --channels "Lat Accel" "Yaw Accel" "GPS Speed" --name "Team Skid"
+        --layout BTC --channels Ay AVz Ax AVy_L2 AVy_R2 --name "Team Skid"
 
 It first runs the same checks as the scorer (parameter count, input shape,
-allowed channels) and prints your RMSE on data/sample_run.csv, then writes
+allowed channels) and prints your RMSE on the data/validationdata_*.csv runs, then writes
 submissions/<user>/model<N>.sub. Commit that file to your fork and open a PR.
 
 Use --check-only to run the checks without writing a submission.
 """
 import argparse
+import glob
 import io
 import json
 import os
@@ -44,13 +45,15 @@ def main():
     try:
         sub = fb27eval.check_submission_config(cfg, comp, a.model)
         params = fb27eval.check_model(onnx_bytes, comp)
-        with open(os.path.join(ROOT, "data", "sample_run.csv"), "rb") as f:
-            run = fb27eval.read_run_csv(f.read())
-        rmse, n = fb27eval.evaluate(onnx_bytes, sub, [run], comp)
+        need = sub["channels"] + [comp["truth_column"], comp["speed_column"]]
+        runs = [fb27eval.read_run_csv(p, need) for p in sorted(glob.glob(os.path.join(ROOT, "data", "validation*.csv")))]
+        if not runs:
+            sys.exit("No data/validation*.csv files found (if you cloned with git, run: git lfs pull)")
+        rmse, n = fb27eval.evaluate(onnx_bytes, sub, runs, comp)
     except fb27eval.SubmissionError as exc:
         sys.exit(f"NOT VALID: {exc}")
     print(f"OK: {params:,} parameters (limit {comp['max_parameters']:,})")
-    print(f"RMSE on data/sample_run.csv: {rmse:.3f} deg over {n:,} samples "
+    print(f"RMSE on the validation runs: {rmse:.3f} deg over {n:,} samples "
           "(the hidden test run is a different, lower-grip track, so expect worse)")
     if a.check_only:
         return

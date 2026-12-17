@@ -3,7 +3,7 @@
 A submission is a model.onnx plus a config.json:
     {
       "model": 1,                         # 1 or 2
-      "channels": ["Lat Accel", ...],     # input channels, in the order the model expects
+      "channels": ["Ay", ...],     # input channels, in the order the model expects
       "window": 10,                       # samples of history per prediction (1 = current sample only)
       "layout": "flat",                   # how the window is laid out, see LAYOUTS
       "name": "Optional display name"
@@ -15,7 +15,6 @@ samples, the first sample is repeated. The model must return beta in degrees for
 sample t. Future samples are never given to the model, so look-ahead is impossible.
 """
 
-import csv
 import io
 import json
 import math
@@ -52,18 +51,17 @@ def load_config(path="competition.yaml"):
 
 # ---------------------------------------------------------------- data
 
-def read_run_csv(data):
-    """Read a run from CSV text/bytes into {column: float array}."""
-    if isinstance(data, bytes):
-        if data[:2] == b"\x1f\x8b":  # gzip-compressed CSV
-            import gzip
-            data = gzip.decompress(data)
-        data = data.decode("utf-8-sig")
-    rows = list(csv.reader(io.StringIO(data)))
-    header = [h.strip() for h in rows[0]]
-    arr = np.array([[float(v) if v.strip() else np.nan for v in r] for r in rows[1:] if r],
-                   dtype=np.float64)
-    return {h: arr[:, i] for i, h in enumerate(header)}
+def read_run_csv(data, columns=None):
+    """Read a run from a CSV path or CSV bytes into {column: float array}.
+    Unnamed CarSim columns ("(null)") are dropped. Pass columns to read only those."""
+    import pandas as pd
+    src = io.BytesIO(data) if isinstance(data, bytes) else data
+    usecols = None if columns is None else (lambda c: c.strip() in set(columns))
+    df = pd.read_csv(src, skipinitialspace=True, usecols=usecols,
+                     compression="infer" if not isinstance(data, bytes) else
+                     ("gzip" if data[:2] == b"\x1f\x8b" else None))
+    df.columns = [c.strip() for c in df.columns]
+    return {c: df[c].to_numpy(dtype=np.float64) for c in df.columns if not c.startswith("(null)")}
 
 
 # ---------------------------------------------------------------- submission bundle
@@ -287,8 +285,9 @@ def evaluate(onnx_bytes, sub, runs, comp):
         X = np.nan_to_num(X)
         pred = runner.predict(X)
         truth = run[comp["truth_column"]]
-        mask = np.isfinite(truth) & (np.abs(run[comp["speed_column"]]) >= comp["min_speed_mps"])
-        sq += float(np.sum((pred[mask] - truth[mask]) ** 2))
+        mask = np.isfinite(truth) & (run[comp["speed_column"]] >= comp["min_speed"])
+        err = (pred[mask] - truth[mask] + 180.0) % 360.0 - 180.0  # beta wraps at +/-180 deg
+        sq += float(np.sum(err ** 2))
         n += int(mask.sum())
     if n == 0:
         raise RuntimeError("no samples to score")

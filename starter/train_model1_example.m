@@ -7,9 +7,9 @@
 % samples of the five Model 1 channels, then writes model1.onnx.
 % This is a baseline to get you started, not a good model. Beat it!
 
-WINDOW   = 10;   % samples of history per prediction (try 1, 10, 50...)
-CHANNELS = ["Lat Accel", "Steering Pos 1", "Yaw Accel", "FL Wheel Speed", "FR Wheel Speed"];
-MIN_SPEED = 3;   % m/s; slower samples are not scored, so don't train on them
+WINDOW   = 10;   % samples of history per prediction. Data is 500 Hz, so 10 = 20 ms
+CHANNELS = ["Ay", "Steer_SW", "AVz", "AVy_L1", "AVy_R1"];   % lat accel, steering wheel angle, yaw rate, FL/FR wheel speed
+MIN_SPEED = 10.8; % km/h (3 m/s); slower samples are not scored, so don't train on them
 
 root = fileparts(pwd);
 files = dir(fullfile(root, "data", "*train*.csv"));
@@ -17,7 +17,10 @@ files = dir(fullfile(root, "data", "*train*.csv"));
 %% Build lagged inputs: each row is [x(t-W+1) ... x(t)], oldest first, all channels per time step
 F = []; y = [];
 for k = 1:numel(files)
-    T = readtable(fullfile(files(k).folder, files(k).name), VariableNamingRule="preserve");
+    f = fullfile(files(k).folder, files(k).name);
+    io = detectImportOptions(f, VariableNamingRule="preserve");
+    io.SelectedVariableNames = [CHANNELS, "Beta", "Vx"];   % the file is large; only load what we need
+    T = readtable(f, io);
     [Fk, yk] = makeWindows(T, CHANNELS, WINDOW, MIN_SPEED);
     F = [F; Fk]; y = [y; yk]; %#ok<AGROW>
 end
@@ -66,6 +69,6 @@ for k = 1:W                                 % k = 1 is the oldest sample, k = W 
     F(:, (k - 1) * C + (1:C)) = Xp(k:k + N - 1, :);
 end
 y = T.Beta;
-keep = abs(T.Vx) >= minSpeed;
+keep = T.Vx >= minSpeed;
 F = F(keep, :); y = y(keep);
 end

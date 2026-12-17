@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scoring"))
 import fb27eval  # noqa: E402
 
-WINDOW = 10
+WINDOW = 10   # samples of history; data is 500 Hz, so 10 samples = 20 ms
 comp = fb27eval.load_config(os.path.join(ROOT, "competition.yaml"))
 CHANNELS = comp["models"][1]["channels"]
 
@@ -28,11 +28,11 @@ def windows(run):
     X = np.stack([run[c] for c in CHANNELS], axis=1)
     Xp = np.concatenate([np.repeat(X[:1], WINDOW - 1, 0), X])
     F = np.lib.stride_tricks.sliding_window_view(Xp, (WINDOW, len(CHANNELS)))[:, 0]  # [N, W, C], oldest first
-    keep = np.abs(run["Vx"]) >= comp["min_speed_mps"]
+    keep = run["Vx"] >= comp["min_speed"]  # km/h
     return F.reshape(len(X), -1)[keep], run["Beta"][keep]
 
 
-runs = [fb27eval.read_run_csv(open(p, "rb").read()) for p in sorted(glob.glob(os.path.join(ROOT, "data", "*train*.csv")))]
+runs = [fb27eval.read_run_csv(p, CHANNELS + ["Beta", "Vx"]) for p in sorted(glob.glob(os.path.join(ROOT, "data", "*train*.csv")))]
 F, y = map(np.concatenate, zip(*[windows(r) for r in runs]))
 split = int(0.8 * len(F))  # hold out the END of the data (random splits leak through overlapping windows)
 mu, sd = F[:split].mean(0), F[:split].std(0) + 1e-6

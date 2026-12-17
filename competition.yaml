@@ -6,51 +6,50 @@ max_parameters: 10000           # every floating-point weight/constant in the ON
 max_window: 500                 # longest history (in samples) a model may ask for
 max_file_mb: 5                  # largest model.onnx accepted
 submissions_per_day: 1          # scored submissions per person, per model, per calendar day
-min_speed_mps: 3.0              # samples with ground-truth Vx below this are not scored
+min_speed: 10.8                 # samples with ground-truth Vx below this (km/h, = 3 m/s) are not scored
 
-# Column names in the data files
+# Column names in the data files (CarSim export names)
 time_column: Time               # s
 truth_column: Beta              # body slip angle, deg (CarSim ground truth, never a model input)
-speed_column: Vx                # longitudinal speed, m/s (CarSim ground truth, only used for the mask)
+speed_column: Vx                # longitudinal speed, km/h (CarSim ground truth, only used for the mask)
 
 models:
   1:
     points: 15
     deadline: "2026-12-30T23:59:59-05:00"
     channels:                    # the only inputs Model 1 may use
-      - Lat Accel                # G
-      - Steering Pos 1           # mm of rack travel
-      - Yaw Accel                # deg/s (this is yaw RATE despite the name)
-      - FL Wheel Speed           # rpm
-      - FR Wheel Speed           # rpm
+      - Ay                       # lateral accel, g
+      - Steer_SW                 # steering wheel angle, deg
+      - AVz                      # yaw rate, deg/s
+      - AVy_L1                   # front left wheel speed, rpm
+      - AVy_R1                   # front right wheel speed, rpm
   2:
     points: 35
     deadline: "2027-01-10T23:59:59-05:00"
     channels:                    # Model 2 may use any subset of these car sensors
-      - Long Accel               # G
-      - Lat Accel                # G
-      - Vert Accel               # G
-      - Yaw Accel                # deg/s (yaw rate)
-      - Pitch Accel              # deg/s (pitch rate)
-      - Roll Accel               # deg/s (roll rate)
-      - GPS Speed                # kph
-      - FL Wheel Speed           # rpm
-      - FR Wheel Speed           # rpm
-      - RL Wheel Speed           # rpm
-      - RR Wheel Speed           # rpm
-      - L Motor Speed            # rpm
-      - R Motor Speed            # rpm
-      - L Motor Torque Req       # Nm
-      - R Motor Torque Req       # Nm
-      - Steering Pos 1           # mm
-      - Steering Pos 2           # mm
-      - Throttle Pos 1           # -
-      - Throttle Pos 2           # -
-      - Brake Pos 1              # -
-      - Brake Pos 2              # -
-      - Front Brake Pres         # bar
-      - Rear Brake Pres          # bar
-      - FL Shock Def             # mm
-      - FR Shock Def             # mm
-      - RL Shock Def             # mm
-      - RR Shock Def             # mm
+      - Ax                       # longitudinal accel, g
+      - Ay                       # lateral accel, g
+      - Az                       # vertical accel, g
+      - AVx                      # roll rate, deg/s
+      - AVy                      # pitch rate, deg/s
+      - AVz                      # yaw rate, deg/s
+      - AVy_L1                   # wheel speeds, rpm (L/R = left/right, 1/2 = front/rear)
+      - AVy_R1
+      - AVy_L2
+      - AVy_R2
+      - AV_Mt_D2_L               # rear motor speeds, rpm
+      - AV_Mt_D2_R
+      - M_Mtr_D2_L               # rear motor torques, Nm
+      - M_Mtr_D2_R
+      - Steer_SW                 # steering wheel angle, deg
+      - Throttle                 # pedal, 0-1
+      - PbkL_L1                  # brake pressures, MPa
+      - PbkL_L2
+      - PbkL_R1
+      - PbkL_R2
+      - CmpD_L1                  # shock/spring compression, mm
+      - CmpD_L2
+      - CmpD_R1
+      - CmpD_R2
+      - GPS_Lat                  # deg
+      - GPS_Long                 # deg
