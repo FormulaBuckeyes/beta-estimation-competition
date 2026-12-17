@@ -211,8 +211,8 @@ for b = 1:nb
 end
 bar(centers, fillmissing(r, "constant", 0), 0.85, FaceColor=blue); hold on
 yline(overall, "--", sprintf("overall %.2f", overall), Color=orange, LabelHorizontalAlignment="left");
-lbl = arrayfun(@(b) sprintf("%g-%g", edges(b), edges(b + 1)), 1:nb, "UniformOutput", false);
-lbl(isnan(r)) = cellfun(@(c) [c ' (few)'], lbl(isnan(r)), UniformOutput=false);
+lbl = compose("%g-%g", edges(1:end-1)', edges(2:end)')';   % 1 x nb string array
+lbl(isnan(r)) = lbl(isnan(r)) + " (few)";
 xticks(centers); xticklabels(lbl); xtickangle(30);
 xlabel(label); ylabel("RMSE (deg)"); box off
 end
